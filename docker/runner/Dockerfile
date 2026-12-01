@@ -2,7 +2,7 @@ FROM ghcr.io/actions/actions-runner:latest
 
 RUN sudo apt-get update \
     && sudo apt-get install -y --no-install-recommends \
-       curl jq unzip zstd xz-utils \
+       curl ffmpeg jq unzip zstd xz-utils \
     # Node.js 20 via NodeSource
     && curl -fsSL https://deb.nodesource.com/setup_20.x | sudo bash - \
     && sudo apt-get install -y --no-install-recommends nodejs \
@@ -39,6 +39,8 @@ RUN sudo apt-get update \
        libcairo2 libcups2t64 libdbus-1-3 libdrm2 libgbm1 libglib2.0-0t64 \
        libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 libxcomposite1 \
        libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
+    # Fail the build if the media tools are missing
+    && ffmpeg -version && ffprobe -version \
     # Cleanup
     && sudo rm -rf /var/lib/apt/lists/*
 
