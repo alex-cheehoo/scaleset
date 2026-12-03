@@ -46,8 +46,29 @@ RUN sudo apt-get update \
 
 ENV PATH="/home/runner/.local/bin:${PATH}"
 
-# Pre-install Python versions into the hostedtoolcache so setup-python
-# skips the ~165s download per version.
+ENV RUNNER_TOOL_CACHE=/opt/hostedtoolcache
+
+# Cache dir must be runner-owned so setup-python/setup-node can write to it
+RUN sudo mkdir -p /opt/hostedtoolcache \
+    && sudo chown runner:runner /opt/hostedtoolcache
+
 COPY --chmod=755 install-python.sh /tmp/install-python.sh
+COPY --chmod=755 install-node.sh /tmp/install-node.sh
+# 24.18.1 mirrors cheehooStudio .nvmrc; a different pin simply falls back to download
 RUN /tmp/install-python.sh 3.9 3.10 3.11 \
-    && sudo rm /tmp/install-python.sh
+    && /tmp/install-node.sh 20 24.18.1 \
+    && sudo rm /tmp/install-python.sh /tmp/install-node.sh
+
+RUN set -eu; \
+    test -z "$(find /opt/hostedtoolcache ! -user runner -print -quit)"; \
+    for v in '3.9.*' '3.10.*' '3.11.*'; do \
+        dir="$(echo /opt/hostedtoolcache/Python/${v}/x64)"; \
+        test -f "${dir}.complete"; \
+        "${dir}/bin/python" --version; \
+        "${dir}/bin/pip" --version; \
+    done; \
+    for v in '20.*' '24.18.1'; do \
+        dir="$(echo /opt/hostedtoolcache/node/${v}/x64)"; \
+        test -f "${dir}.complete"; \
+        "${dir}/bin/node" --version; \
+    done
